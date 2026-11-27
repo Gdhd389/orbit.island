@@ -548,6 +548,142 @@ function desktopPosition(scrollY) {
   return { cx, cy, stage };
 }
 
+function installPhoneScrolling() {
+  const scrollMultiplier = .52;
+  const canHandleTouch = 'PointerEvent' in window && window.CSS?.supports?.('touch-action', 'pan-x pinch-zoom');
+  let listeners;
+  let gesture;
+  let momentumFrame = 0;
+  let remainder = 0;
+  let blockClickUntil = 0;
+
+  function isPageTarget(target) {
+    return !expanded && target instanceof Element &&
+      target.closest('.site-header, #presentation, .site-footer, .capsule') &&
+      !target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
+  }
+
+  function stopMomentum() {
+    if (momentumFrame) cancelAnimationFrame(momentumFrame);
+    momentumFrame = 0;
+    remainder = 0;
+  }
+
+  function movePage(distance) {
+    const amount = Math.trunc(distance + remainder);
+    remainder += distance - amount;
+    if (!amount) return true;
+    const position = window.scrollY;
+    const destination = clamp(position + amount, 0, maxScroll);
+    if (destination === position) return false;
+    window.scrollTo({ top: destination, behavior: 'instant' });
+    return destination === position + amount;
+  }
+
+  function glide(velocity) {
+    let previous = performance.now();
+    function step(timestamp) {
+      momentumFrame = 0;
+      if (expanded || document.hidden) return;
+      const elapsed = clamp(timestamp - previous, 1, 32);
+      previous = timestamp;
+      velocity *= Math.exp(-elapsed / 105);
+      if (Math.abs(velocity) >= .035 && movePage(velocity * elapsed)) {
+        momentumFrame = requestAnimationFrame(step);
+      }
+    }
+    momentumFrame = requestAnimationFrame(step);
+  }
+
+  function startGesture(event) {
+    stopMomentum();
+    blockClickUntil = 0;
+    gesture = null;
+    if (event.pointerType === 'mouse' || !event.isPrimary || !isPageTarget(event.target)) return;
+    gesture = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastY: event.clientY,
+      lastTime: event.timeStamp,
+      velocity: 0,
+      dragging: false
+    };
+  }
+
+  function dragPage(event) {
+    if (gesture?.id !== event.pointerId || expanded) return;
+    if (!gesture.dragging) {
+      const x = Math.abs(event.clientX - gesture.startX);
+      const y = Math.abs(event.clientY - gesture.startY);
+      if (Math.max(x, y) < 6) return;
+      if (x > y) {
+        gesture = null;
+        return;
+      }
+      gesture.dragging = true;
+    }
+    const distance = (gesture.lastY - event.clientY) * scrollMultiplier;
+    movePage(distance);
+    const velocity = distance / Math.max(8, event.timeStamp - gesture.lastTime);
+    gesture.velocity = clamp(mix(gesture.velocity, velocity, .72), -.82, .82);
+    gesture.lastY = event.clientY;
+    gesture.lastTime = event.timeStamp;
+  }
+
+  function endGesture(event) {
+    if (gesture?.id !== event.pointerId) return;
+    const finished = gesture;
+    gesture = null;
+    if (!finished.dragging || event.type === 'pointercancel') return;
+    blockClickUntil = performance.now() + 350;
+    if (event.timeStamp - finished.lastTime <= 80) glide(finished.velocity);
+  }
+
+  function preventDragClick(event) {
+    if (event.detail === 0 || performance.now() >= blockClickUntil) return;
+    blockClickUntil = 0;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+
+  function scrollWheel(event) {
+    if (!event.cancelable || event.ctrlKey || event.shiftKey || !isPageTarget(event.target) || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    if (momentumFrame) stopMomentum();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportHeight : 1;
+    event.preventDefault();
+    movePage(event.deltaY * unit * scrollMultiplier);
+  }
+
+  function updateListeners() {
+    const enabled = phoneLayout.matches && !reducedMotion.matches;
+    document.documentElement.classList.toggle('slow-phone-scroll', enabled && Boolean(canHandleTouch));
+    if (!enabled) {
+      listeners?.abort();
+      listeners = null;
+      gesture = null;
+      blockClickUntil = 0;
+      stopMomentum();
+      return;
+    }
+    if (listeners) return;
+    listeners = new AbortController();
+    const options = { signal: listeners.signal, capture: true };
+    window.addEventListener('wheel', scrollWheel, { ...options, passive: false });
+    if (canHandleTouch) {
+      window.addEventListener('pointerdown', startGesture, options);
+      window.addEventListener('pointermove', dragPage, options);
+      window.addEventListener('pointerup', endGesture, options);
+      window.addEventListener('pointercancel', endGesture, options);
+      window.addEventListener('click', preventDragClick, options);
+    }
+  }
+
+  phoneLayout.addEventListener('change', updateListeners);
+  reducedMotion.addEventListener('change', updateListeners);
+  updateListeners();
+}
+
 function project(angle, cx, cy, radiusX, radiusY, roll) {
   const z = Math.sin(angle);
   const x = radiusX * Math.cos(angle);
@@ -655,3 +791,4 @@ showTasks();
 showPeriod('day');
 measureFlight();
 pauseMotion(motionPaused);
+installPhoneScrolling();

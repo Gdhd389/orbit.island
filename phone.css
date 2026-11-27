@@ -9,6 +9,8 @@
 }
 
 html { scroll-padding-top: calc(var(--phone-safe-top) + 14px); }
+.slow-phone-scroll :is(.site-header, #presentation, .site-footer),
+.slow-phone-scroll .island:not(.is-open) .capsule { touch-action: pan-x pinch-zoom; }
 body { padding-top: var(--phone-safe-top); }
 .site-header { position: relative; top: auto; z-index: 2; background: #111610; }
 .header-inner { grid-template-columns: 1fr auto; }
@@ -59,7 +61,7 @@ body { padding-top: var(--phone-safe-top); }
 }
 .story-copy:focus-within .story-content { transform: none; opacity: 1; animation: none; }
 .story-copy:focus-within .story-content > :is(.story-lead, .story-actions) { transform: none; opacity: 1; }
-.hero-copy .story-content { max-width: 27rem; animation: phone-arrival 1050ms var(--phone-ease) backwards; }
+.hero-copy .story-content { max-width: 27rem; animation: phone-arrival 1300ms var(--phone-ease) backwards; }
 @keyframes phone-arrival {
   from { opacity: .08; transform: perspective(720px) translate3d(0, 34px, -565px) rotateX(-17deg); }
   to { opacity: var(--phone-copy-opacity, 1); transform: perspective(720px) translate3d(0, var(--phone-copy-drop, 0px), var(--phone-copy-depth, 0px)) rotateX(var(--phone-copy-pitch, 0deg)); }
@@ -140,7 +142,7 @@ body { padding-top: var(--phone-safe-top); }
   font: 400 .813rem/1.25 Orbit UI, 'Segoe UI', sans-serif;
   transform: translate3d(0, calc((1 - var(--peek-open, 0)) * 6px), 0) scale(calc(.987 + .013 * var(--peek-open, 0)));
   transform-origin: center top;
-  transition: transform 620ms var(--phone-ease), border-color 480ms var(--phone-ease);
+  transition: transform 780ms var(--phone-ease), border-color 560ms var(--phone-ease);
 }
 .phone-peek::before {
   content: '';
@@ -154,7 +156,7 @@ body { padding-top: var(--phone-safe-top); }
   transform: translateX(-50%);
   opacity: max(0, calc((var(--peek-open, 0) - .60) * 2.5));
   pointer-events: none;
-  transition: opacity 430ms var(--phone-ease);
+  transition: opacity 520ms var(--phone-ease);
 }
 .peek-header {
   width: 100%;
@@ -257,7 +259,7 @@ body { padding-top: var(--phone-safe-top); }
 .island[data-phone-compact="true"] .compact-copy { display: none; }
 .island .island-panel {
   transform: translateX(-50%) scale(.91);
-  transition: opacity 400ms var(--phone-ease), transform 640ms var(--phone-ease), visibility 400ms;
+  transition: opacity 480ms var(--phone-ease), transform 820ms var(--phone-ease), visibility 480ms;
 }
 
 .phone-scrim {
@@ -267,7 +269,7 @@ body { padding-top: var(--phone-safe-top); }
   opacity: 0;
   visibility: hidden;
   background: #0d110ffe;
-  transition: opacity 420ms var(--phone-ease), visibility 420ms;
+  transition: opacity 500ms var(--phone-ease), visibility 500ms;
 }
 .flight-layer:has(.island.is-open) .phone-scrim { opacity: 1; visibility: visible; pointer-events: auto; }
 
