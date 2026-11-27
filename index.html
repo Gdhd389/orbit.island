@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101310">
+  <meta name="description" content="Orbit Island — плавающая панель для Windows. Попробуйте интерфейс острова и посмотрите, как он работает.">
+  <title>Orbit Island — плавающая панель для Windows</title>
+  <link rel="icon" href="orbit-icon.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="island.css">
+  <link rel="stylesheet" href="phone.css" media="(max-width: 680px), (hover: none) and (pointer: coarse) and (max-width: 1024px) and (max-height: 500px)">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbol-bank" aria-hidden="true">
+    <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11.5" ry="5.7" transform="rotate(-36 12 12)"/><ellipse cx="12" cy="12" rx="6.8" ry="3.3" transform="rotate(-36 12 12)"/><circle cx="20" cy="5" r="1.7" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v10.5H15v-6H9v6H3.5Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.8c0 3.7 3.4 7.2 7.5 9.2 4.1-2 7.5-5.5 7.5-9.2V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="m15.5 3 5.5 5.5-4 2-2.5 6L7.5 9.5l6-2.5 2-4ZM10.5 13.5 4 20"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.75"/><path d="M12 7.5v5l3 1.75"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11m-4-4 4 4 4-4M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 5.8c0-.8.9-1.3 1.5-.9l9.2 6.2c.6.4.6 1.4 0 1.8l-9.2 6.2c-.6.4-1.5 0-1.5-.9z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="2.6"/></symbol>
+    <symbol id="i-previous" viewBox="0 0 24 24"><path d="M6 5v14m12-13-9 6 9 6Z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M6 6l9 6-9 6Z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5v1a6.5 6.5 0 0 0 13 0v-1M12 19v2m-3 0h6"/></symbol>
+    <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="4" y="12" width="4.5" height="7" rx="1.7"/><rect x="15.5" y="12" width="4.5" height="7" rx="1.7"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path stroke-width="2.6" d="M5 12h.1m6.85 0h.1m6.85 0h.1"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 19.5v-14h6.4l2 2.5H20a1 1 0 0 1 1 1v10.5z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 21V3h8l4 4v14zm8-18v5h4M9 12h6m-6 4h6"/></symbol>
+    <symbol id="i-app" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M4 9h16M8 7h.1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V5.7l11-2.2V15m-11 2.5a2.5 2.5 0 1 1-2.5-2.5H9zm11-2.5a2.5 2.5 0 1 1-2.5-2.5H20z"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.6M9 3h6m-3 0v2.5"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9m-5.5-6a8 8 0 1 0 11 0"/></symbol>
+    <symbol id="i-bars" viewBox="0 0 24 24"><path d="M6 19v-5m4 5V9m4 10v-8m4 8V4"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v3"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="wordmark" href="#overview" aria-label="Orbit Island, к началу"><img src="orbit-icon.png" width="35" height="35" alt=""><span>Orbit Island</span></a>
+      <nav class="top-nav" aria-label="Основная навигация">
+        <a href="#overview">Обзор</a>
+        <a href="#media">Возможности</a>
+        <button type="button" data-open-view="current">Демо</button>
+      </nav>
+      <a class="header-download" href="#download"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Скачать</a>
+    </div>
+    <span class="scroll-progress" id="scroll-progress" aria-hidden="true"></span>
+  </header>
+
+  <main id="presentation">
+    <section class="story hero" id="overview" data-flight=".50 .71 home">
+      <div class="story-copy hero-copy">
+        <div class="story-content">
+          <p class="section-label"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Для Windows 10 и 11</p>
+          <h1>Orbit <em>Island</em></h1>
+          <p class="story-lead">Плавающая панель для музыки, загрузок и задач. Раскройте остров и попробуйте, как он устроен.</p>
+          <div class="story-actions">
+            <button class="action-primary" type="button" data-open-view="home"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Попробовать остров</button>
+            <a class="action-secondary" href="#media">Возможности</a>
+          </div>
+        </div>
+      </div>
+      <div class="phone-scene-track">
+        <div class="phone-scene">
+          <div class="phone-port" aria-hidden="true"><span class="phone-scene-mark"><svg class="icon"><use href="#i-orbit"/></svg></span></div>
+          <div class="phone-peek" role="group" aria-label="Демо обзора">
+            <button class="peek-header" type="button" data-open-view="home" aria-label="Развернуть обзор Orbit Island"><span>Сегодня</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+            <div class="peek-overview">
+              <button type="button" data-open-view="home"><svg class="icon" aria-hidden="true"><use href="#i-music"/></svg><span>Медиа</span></button>
+              <button type="button" data-open-view="tasks"><svg class="icon" aria-hidden="true"><use href="#i-task"/></svg><span>Задачи</span></button>
+              <button type="button" data-open-view="time"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Время</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <span class="scroll-hint"><svg class="icon" aria-hidden="true"><use href="#i-mouse"/></svg> Прокрутите, чтобы следовать за островом</span>
+    </section>
+
+    <section class="story media-story" id="media" data-flight=".17 .37 home">
+      <div class="story-copy">
+        <div class="story-content">
+          <p class="section-label"><svg class="icon" aria-hidden="true"><use href="#i-music"/></svg> Медиа и звук</p>
+          <h2>Музыка всегда<br><em>под рукой.</em></h2>
+          <p class="story-lead">Ставьте трек на паузу прямо из капсулы. В раскрытом острове можно выбрать медиасеанс и управлять микрофоном и наушниками.</p>
+          <div class="story-actions">
+            <button class="action-secondary" type="button" data-open-view="home">Открыть обзор</button>
+          </div>
+        </div>
+      </div>
+      <div class="phone-scene-track">
+        <div class="phone-scene">
+          <div class="phone-port" aria-hidden="true"><span class="phone-scene-mark"><svg class="icon"><use href="#i-music"/></svg></span></div>
+          <div class="phone-peek" role="group" aria-label="Демо плеера">
+            <button class="peek-header" type="button" data-open-view="home" aria-label="Развернуть плеер"><span>Медиа</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+            <div class="peek-row">
+              <span class="peek-glyph"><svg class="icon" aria-hidden="true"><use href="#i-music"/></svg></span>
+              <span class="peek-value"><strong data-track-title>Weightless</strong><small data-track-source>Ambient Radio</small></span>
+              <button class="peek-play" type="button" data-action="play" aria-label="Поставить на паузу"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+            </div>
+            <div class="peek-meter" aria-hidden="true"><i data-track-progress></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="story files-story" id="files" data-flight=".84 .69 downloads">
+      <div class="story-copy">
+        <div class="story-content">
+          <p class="section-label"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Загрузки и полка</p>
+          <h2>Ваши файлы<br><em>в поле зрения.</em></h2>
+          <p class="story-lead">Загрузки показывают прогресс прямо в капсуле. На «Полке» можно закрепить приложения, папки и файлы для быстрого доступа.</p>
+          <div class="story-actions">
+            <button class="action-secondary" type="button" data-open-view="downloads">Загрузки</button>
+            <button class="action-secondary" type="button" data-open-view="shelf">Полка</button>
+          </div>
+        </div>
+      </div>
+      <div class="phone-scene-track">
+        <div class="phone-scene">
+          <div class="phone-port" aria-hidden="true"><span class="phone-scene-mark"><svg class="icon"><use href="#i-download"/></svg></span></div>
+          <div class="phone-peek" role="group" aria-label="Демо загрузок">
+            <button class="peek-header" type="button" data-open-view="downloads" aria-label="Развернуть загрузки"><span>Загрузки</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+            <div class="peek-row">
+              <span class="peek-glyph"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
+              <span class="peek-value"><strong>Материалы.zip</strong><small>18,4 из 25,5 МБ</small></span>
+              <strong class="peek-accent">72%</strong>
+            </div>
+            <div class="peek-meter" aria-hidden="true"><i style="width:72%"></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="story tasks-story" id="tasks" data-flight=".17 .68 tasks">
+      <div class="story-copy">
+        <div class="story-content">
+          <p class="section-label"><svg class="icon" aria-hidden="true"><use href="#i-task"/></svg> Задачи и команды</p>
+          <h2>Личные дела.<br><em>Общие задачи.</em></h2>
+          <p class="story-lead">Создавайте задачи со сроками и напоминаниями. В командном пространстве рядом с задачами находятся чат и список участников.</p>
+          <div class="story-actions">
+            <button class="action-secondary" type="button" data-open-view="tasks">Посмотреть задачи</button>
+          </div>
+        </div>
+      </div>
+      <div class="phone-scene-track">
+        <div class="phone-scene">
+          <div class="phone-port" aria-hidden="true"><span class="phone-scene-mark"><svg class="icon"><use href="#i-task"/></svg></span></div>
+          <div class="phone-peek" role="group" aria-label="Демо задач">
+            <button class="peek-header" type="button" data-open-view="tasks" aria-label="Развернуть задачи"><span data-peek-space>Команда · Студия</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+            <button class="peek-row peek-task" type="button" data-open-view="tasks">
+              <span class="peek-glyph"><svg class="icon" aria-hidden="true"><use href="#i-task"/></svg></span>
+              <span class="peek-value"><strong data-peek-task>Согласовать макет</strong><small data-peek-task-detail>Сегодня, 16:00 · Лена</small></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="story tools-story" id="tools" data-flight=".83 .32 time">
+      <div class="story-copy">
+        <div class="story-content">
+          <p class="section-label"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> Фокус, время и VPN</p>
+          <h2>Ваш рабочий<br><em>ритм.</em></h2>
+          <p class="story-lead">Запустите таймер фокуса и посмотрите экранное время по дням и приложениям. Состояние VPN видно в отдельной вкладке.</p>
+          <div class="story-actions">
+            <button class="action-secondary" type="button" data-open-view="time">Экранное время</button>
+            <button class="action-secondary" type="button" data-open-view="vpn">VPN</button>
+          </div>
+        </div>
+      </div>
+      <div class="phone-scene-track">
+        <div class="phone-scene">
+          <div class="phone-port" aria-hidden="true"><span class="phone-scene-mark"><svg class="icon"><use href="#i-clock"/></svg></span></div>
+          <div class="phone-peek" role="group" aria-label="Демо экранного времени">
+            <button class="peek-header" type="button" data-open-view="time" aria-label="Развернуть экранное время"><span>Экранное время</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+            <div class="peek-row">
+              <span class="peek-value"><strong data-peek-time>2 ч 48 мин</strong><small data-peek-period>Сегодня</small></span>
+              <span class="peek-bars" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="story download-story" id="download" data-flight=".50 .73 home">
+      <div class="story-copy">
+        <div class="story-content">
+          <p class="section-label"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg> Windows x64</p>
+          <h2>Orbit Island<br><em>на вашем рабочем столе.</em></h2>
+          <div class="story-actions">
+            <a class="action-primary" href="https://orbit-island-download.flaredcicada128.chatgpt.site"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Скачать Orbit Island</a>
+          </div>
+        </div>
+      </div>
+      <div class="phone-scene-track">
+        <div class="phone-scene">
+          <div class="phone-port" aria-hidden="true"><span class="phone-scene-mark"><svg class="icon"><use href="#i-windows"/></svg></span></div>
+          <div class="phone-peek" role="group" aria-label="Orbit Island для Windows">
+            <button class="peek-header" type="button" data-open-view="home" aria-label="Развернуть Orbit Island"><span>Orbit Island</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+            <div class="peek-row">
+              <span class="peek-glyph"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg></span>
+              <span class="peek-value"><strong>Windows 10 и 11</strong><small>Версия 1.18 · x64</small></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="wordmark" href="#overview"><img src="orbit-icon.png" width="30" height="30" alt=""><span>Orbit Island</span></a>
+    <span>Локальное демо интерфейса версии 1.18</span>
+  </footer>
+
+  <canvas id="orbit-canvas" aria-hidden="true"></canvas>
+  <div class="flight-layer" id="flight-layer" data-position-ready="false" aria-label="Интерактивное демо Orbit Island">
+    <div class="phone-rail" aria-hidden="true"></div>
+    <div class="phone-scrim" aria-hidden="true"></div>
+    <button class="orbit-tile tile-media" type="button" data-orbit-view="home" aria-label="Показать обзор" title="Медиа"><svg class="icon" aria-hidden="true"><use href="#i-music"/></svg></button>
+    <button class="orbit-tile tile-files" type="button" data-orbit-view="downloads" aria-label="Показать загрузки" title="Загрузки"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></button>
+    <button class="orbit-tile tile-tasks" type="button" data-orbit-view="tasks" aria-label="Показать задачи" title="Задачи"><svg class="icon" aria-hidden="true"><use href="#i-task"/></svg></button>
+    <button class="orbit-tile tile-shelf" type="button" data-orbit-view="shelf" aria-label="Показать полку" title="Полка"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></button>
+
+    <div class="island" id="island" data-capsule="idle">
+      <div class="capsule">
+        <button class="capsule-main" id="island-trigger" type="button" aria-expanded="false" aria-controls="island-panel" aria-label="Раскрыть Orbit Island">
+          <span class="app-orbit"><svg class="icon" aria-hidden="true"><use href="#i-orbit"/></svg></span>
+          <span class="compact-copy compact-idle"><strong>Orbit</strong><time datetime="14:35">14:35</time></span>
+          <span class="compact-copy compact-media"><strong data-track-title>Weightless</strong><small data-track-source>Ambient Radio</small></span>
+          <span class="compact-copy compact-download"><strong>Материалы.zip</strong><small>72% · Загрузка</small></span>
+        </button>
+        <button class="capsule-control compact-play" type="button" data-action="play" aria-label="Поставить на паузу"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+        <button class="capsule-control voice-control" type="button" data-action="mic" aria-label="Микрофон" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button>
+        <button class="capsule-control voice-control" type="button" data-action="headphones" aria-label="Наушники" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-headphones"/></svg></button>
+        <button class="capsule-control capsule-chevron" type="button" data-open-view="current" aria-label="Раскрыть остров"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+      </div>
+      <span class="island-hint" id="island-hint">Наведите на остров</span>
+
+      <section id="island-panel" class="island-panel" aria-label="Интерфейс Orbit Island" data-view="home" inert>
+        <div class="panel-header">
+          <div class="panel-brand"><span class="app-orbit"><svg class="icon" aria-hidden="true"><use href="#i-orbit"/></svg></span><strong>Orbit Island</strong></div>
+          <button class="panel-icon-button" type="button" data-action="settings" aria-label="Настройки" aria-expanded="false" aria-controls="island-settings"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
+          <button class="panel-icon-button" id="island-close" type="button" aria-label="Свернуть остров"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button>
+          <div class="settings-menu" id="island-settings" hidden>
+            <strong>Демонстрация интерфейса</strong>
+            <span>Настройки показаны на примерах.</span>
+          </div>
+        </div>
+
+        <div class="panel-pages">
+          <div class="panel-page home-page" data-page="home">
+            <div class="page-heading"><h3>Сегодня</h3><span>четверг, 26 ноября</span></div>
+            <div class="native-card media-card">
+              <div class="media-art" aria-hidden="true"><svg class="icon"><use href="#i-music"/></svg></div>
+              <div class="media-detail"><small class="playing-status" id="playing-status">СЕЙЧАС ИГРАЕТ</small><strong data-track-title>Weightless</strong><span data-track-source>Ambient Radio</span></div>
+              <div class="media-actions">
+                <button class="panel-icon-button" type="button" data-action="previous" aria-label="Предыдущий трек"><svg class="icon" aria-hidden="true"><use href="#i-previous"/></svg></button>
+                <button class="panel-icon-button play-button" type="button" data-action="play" aria-label="Поставить на паузу"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+                <button class="panel-icon-button" type="button" data-action="next" aria-label="Следующий трек"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+              </div>
+              <div class="media-timeline"><time id="track-position">1:24</time><span class="meter"><i id="track-meter" data-track-progress></i></span><time id="track-duration">3:48</time></div>
+            </div>
+            <div class="native-card-pair">
+              <button class="native-card mini-card" type="button" data-panel-view="vpn"><span class="mini-title"><svg class="icon lime" aria-hidden="true"><use href="#i-shield"/></svg> VPN</span><span id="home-vpn-status">VPN выключен</span></button>
+              <button class="native-card mini-card" type="button" data-action="focus" aria-pressed="false"><span class="mini-title"><svg class="icon peach" aria-hidden="true"><use href="#i-timer"/></svg> Фокус</span><span id="focus-label">25 минут</span></button>
+            </div>
+            <div class="native-card sound-card">
+              <div><strong>Discord</strong><small>Источник звука</small></div>
+              <button class="panel-icon-button voice-control" type="button" data-action="mic" aria-label="Микрофон" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button>
+              <button class="panel-icon-button voice-control" type="button" data-action="headphones" aria-label="Наушники" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-headphones"/></svg></button>
+            </div>
+            <button class="native-card today-time" type="button" data-panel-view="time"><span><small>Экранное время</small><strong>2 ч 48 мин</strong></span><span class="tiny-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+          </div>
+
+          <div class="panel-page vpn-page" data-page="vpn" hidden>
+            <div class="page-heading"><h3>VPN</h3><span class="native-button native-caption">Указать EXE</span></div>
+            <div class="native-card-pair vpn-choices"><span class="native-card selected">INCY</span><span class="native-card">Happ</span></div>
+            <div class="native-card vpn-status"><span class="status-lamp" id="vpn-lamp"></span><div><strong id="vpn-state">VPN выключен</strong><small>INCY Desktop</small></div></div>
+            <button class="vpn-power" type="button" data-action="vpn" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg><span id="vpn-power-label">Включить</span></button>
+            <span class="native-card native-caption native-wide">Подписка и сервер</span>
+          </div>
+
+          <div class="panel-page" data-page="shelf" hidden>
+            <div class="page-heading"><h3>Полка</h3><span class="native-button native-caption"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Добавить</span></div>
+            <p class="page-subtitle">Закреплённые приложения, файлы и папки</p>
+            <ul class="native-list">
+              <li class="native-card list-row"><span class="file-tile lime"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></span><span><strong>Материалы проекта</strong><small>Папка</small></span></li>
+              <li class="native-card list-row"><span class="file-tile violet"><svg class="icon" aria-hidden="true"><use href="#i-app"/></svg></span><span><strong>Проводник</strong><small>Приложение</small></span></li>
+              <li class="native-card list-row"><span class="file-tile peach"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span><span><strong>План работ.pdf</strong><small>Файл</small></span></li>
+            </ul>
+          </div>
+
+          <div class="panel-page task-page" data-page="tasks" hidden>
+            <div class="page-heading task-heading"><button class="space-button" type="button" data-action="space" aria-label="Сменить среду"><strong id="space-label">Команда · Студия</strong><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button><span class="native-button native-caption">Пригласить</span></div>
+            <div class="task-tabs" aria-label="Разделы задач">
+              <button type="button" data-task-tab="list" aria-pressed="true">Задачи</button>
+              <button type="button" data-task-tab="ai" aria-pressed="false">ИИ</button>
+              <button type="button" data-task-tab="chat" aria-pressed="false">Чат</button>
+              <button type="button" data-task-tab="members" aria-pressed="false">Участники</button>
+            </div>
+            <div data-task-page="list">
+              <div class="task-list-heading"><strong>Задачи</strong><span class="native-button native-caption"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Добавить</span></div>
+              <ul class="native-list task-list" id="task-list"></ul>
+            </div>
+            <div data-task-page="ai" class="native-card task-detail" hidden><span class="file-tile violet"><svg class="icon" aria-hidden="true"><use href="#i-orbit"/></svg></span><strong>ИИ-помощник</strong><small>Модель · ключи · задачи в запросе</small></div>
+            <div data-task-page="chat" class="native-card chat-card" hidden><div><span class="avatar">Л</span><strong>Лена</strong><small>14:20</small></div><p>Собрала задачи к запуску.</p><div><span class="avatar alt">М</span><strong>Макс</strong><small>14:26</small></div><p>Посмотрю после встречи.</p></div>
+            <div data-task-page="members" class="native-list" hidden><div class="native-card list-row"><span class="avatar">Л</span><span><strong>Лена</strong><small>Владелец</small></span></div><div class="native-card list-row"><span class="avatar alt">М</span><span><strong>Макс</strong><small>Участник</small></span></div></div>
+          </div>
+
+          <div class="panel-page time-page" data-page="time" hidden>
+            <div class="page-heading"><h3>Экранное время</h3></div>
+            <div class="time-tabs"><button type="button" data-period="day" aria-pressed="true">День</button><button type="button" data-period="week" aria-pressed="false">7 дней</button></div>
+            <div class="native-card time-chart">
+              <span id="time-period-label">Сегодня</span><strong id="time-total">2 ч 48 мин</strong>
+              <div class="chart-bars" id="chart-bars" aria-hidden="true"></div>
+            </div>
+            <h4>По приложениям</h4>
+            <ul class="native-list screen-list">
+              <li class="native-card list-row"><span class="file-tile lime"><svg class="icon" aria-hidden="true"><use href="#i-app"/></svg></span><strong>Браузер</strong><small>1 ч 24 мин</small></li>
+              <li class="native-card list-row"><span class="file-tile violet"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span><strong>Редактор</strong><small>56 мин</small></li>
+            </ul>
+          </div>
+
+          <div class="panel-page" data-page="downloads" hidden>
+            <div class="page-heading"><h3>Загрузки</h3><span class="native-button native-caption"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg> Папка загрузок</span></div>
+            <div class="download-settings"><span>Отслеживание загрузок</span><span class="native-button native-caption"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg> Настроить</span></div>
+            <ul class="native-list">
+              <li class="native-card list-row download-row"><span class="file-tile violet"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span><span><strong>Материалы.zip</strong><small>18,4 из 25,5 МБ</small></span><strong class="violet">72%</strong><span class="meter"><i style="width:72%"></i></span></li>
+              <li class="native-card list-row"><span class="file-tile lime"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span><strong>План работ.pdf</strong><small>Завершено · 2,6 МБ</small></span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel-nav" aria-label="Вкладки острова">
+          <button type="button" data-panel-view="home" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Обзор</button>
+          <button type="button" data-panel-view="vpn" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>VPN</button>
+          <button type="button" data-panel-view="shelf" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>Полка</button>
+          <button type="button" data-panel-view="tasks" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-task"/></svg>Задачи</button>
+          <button type="button" data-panel-view="time" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Время</button>
+          <button type="button" data-panel-view="downloads" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Загрузки</button>
+        </div>
+      </section>
+    </div>
+  </div>
+  <button class="motion-button" id="motion-control" type="button" aria-label="Приостановить вращение приложений" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
+</body>
+</html>
