@@ -128,7 +128,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 #orbit-canvas { z-index: 1; }
 .flight-layer { z-index: 10; overflow: clip; }
 .flight-layer[data-position-ready="false"] { visibility: hidden; }
-.phone-scene-track, .phone-scene, .phone-rail, .phone-scrim { display: none; }
+.phone-scene, .phone-rail, .phone-scrim { display: none; }
 .story-content { display: contents; }
 .orbit-tile {
   position: absolute;

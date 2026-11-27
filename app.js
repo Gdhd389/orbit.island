@@ -25,8 +25,6 @@ const stations = all('[data-flight]').map(section => {
   return { section, x: Number(x), y: Number(y), view, offset: 0 };
 });
 const phoneStories = stations.map(({ section }) => ({
-  track: section.querySelector('.phone-scene-track'),
-  scene: section.querySelector('.phone-scene'),
   port: section.querySelector('.phone-port'),
   preview: section.querySelector('.phone-peek'),
   copy: section.querySelector('.story-copy'),
@@ -40,7 +38,6 @@ let viewportWidth = 1;
 let viewportHeight = 1;
 let headerHeight = 0;
 let phoneRoute;
-let phoneCapsuleDocked = false;
 let phoneAnimatedScroll;
 let phoneFrameTime = 0;
 let visiblePeek;
@@ -95,8 +92,6 @@ function openIsland({ page, keepOpen = false, source = null, focus = false } = {
   expanded = true;
   pinned ||= keepOpen;
   if (source) opener = source;
-  const fromPhoneCard = phoneLayout.matches && (source?.closest('.phone-scene') || ((!source || source === trigger) && phoneCapsuleDocked));
-  island.classList.toggle('phone-card-panel', Boolean(fromPhoneCard));
   island.classList.add('is-open');
   trigger.setAttribute('aria-expanded', 'true');
   capsule.inert = true;
@@ -373,6 +368,7 @@ function measureFlight() {
     nextFrame();
     return;
   }
+  phoneRoute = undefined;
   phoneAnimatedScroll = undefined;
   const maxCapsuleWidth = parseFloat(getComputedStyle(island).getPropertyValue('--capsule-large')) || 354;
   capsuleClearance = Math.min(viewportWidth / 2, maxCapsuleWidth / 2 + 12);
@@ -393,35 +389,47 @@ function measureFlight() {
 function measurePhoneRoute(scrollY) {
   const rail = phoneRail.getBoundingClientRect();
   const safeTop = parseFloat(getComputedStyle(phoneRail).paddingTop) || 0;
-  const regions = phoneStories.map(({ track, scene, port, preview, copy, content }, index) => {
+  const regions = phoneStories.map(({ port, preview, copy, content }, index) => {
     const bounds = port.getBoundingClientRect();
-    const sceneBounds = scene.getBoundingClientRect();
-    const trackBounds = track.getBoundingClientRect();
-    const pinnedTop = parseFloat(getComputedStyle(scene).top);
-    const trackTop = trackBounds.top + scrollY;
-    const holdLength = Number.isFinite(pinnedTop) ? Math.max(0, trackBounds.height - sceneBounds.height) : 0;
-    const firstSceneTop = holdLength ? clamp(pinnedTop, trackTop, trackTop + holdLength) : trackTop;
     return {
       content,
-      port,
       preview,
       sectionTop: stations[index].section.getBoundingClientRect().top + scrollY,
       copyTop: copy.getBoundingClientRect().top + scrollY,
-      holdStart: holdLength ? trackTop - pinnedTop : Infinity,
-      holdLength,
-      landingY: firstSceneTop + bounds.top - sceneBounds.top + bounds.height / 2
+      top: bounds.top + scrollY,
+      bottom: bounds.bottom + scrollY,
+      left: bounds.left,
+      right: bounds.right
     };
   });
+  const halfHeight = capsule.offsetHeight / 2;
+  const firstPort = regions[0];
+  // Keep the lane steady when a phone's address bar changes the height while scrolling.
+  const keepRailY = phoneRoute?.viewportWidth === viewportWidth && (scrollY > 0 || phoneRoute.viewportHeight !== viewportHeight);
+  const railY = clamp(keepRailY ? phoneRoute.railY : (firstPort.top + firstPort.bottom) / 2, safeTop + halfHeight + 9,
+    keepRailY ? viewportHeight - halfHeight - 12 :
+    Math.min(viewportHeight * .70, viewportHeight - halfHeight - 12));
   phoneRoute = {
     railX: rail.left + rail.width / 2,
+    railY,
+    viewportWidth,
+    viewportHeight,
     safeTop,
-    halfHeight: capsule.offsetHeight / 2,
+    halfHeight,
     regions
   };
 }
 
 function easeInOut(value) {
   return value * value * (3 - 2 * value);
+}
+
+function easeHorizontalFlight(progress) {
+  const ramp = .18;
+  const edge = Math.min(progress, 1 - progress);
+  const distance = edge < ramp ? edge * edge / (2 * ramp) : edge - ramp / 2;
+  const eased = distance / (1 - ramp);
+  return progress > .5 ? 1 - eased : eased;
 }
 
 function followPhoneScroll(scrollY, timestamp) {
@@ -432,65 +440,33 @@ function followPhoneScroll(scrollY, timestamp) {
     return false;
   }
 
-  const follow = 1 - Math.exp(-elapsed / 78);
+  const follow = 1 - Math.exp(-elapsed / 118);
   phoneAnimatedScroll = clamp(mix(phoneAnimatedScroll, scrollY, follow), scrollY - 34, scrollY + 34);
   if (Math.abs(phoneAnimatedScroll - scrollY) > .25) return true;
   phoneAnimatedScroll = scrollY;
   return false;
 }
 
-function cardReveal(distance, holdLength) {
-  return easeInOut(clamp((distance + 24) / (holdLength * .81 + 24), 0, 1));
-}
-
 function renderPhoneRoute(scrollY) {
-  const { regions, railX, safeTop, halfHeight } = phoneRoute;
-  const reduced = reducedMotion.matches;
+  const { regions, railX, railY: cy, halfHeight } = phoneRoute;
   const motionY = phoneAnimatedScroll ?? scrollY;
-  const landing = regions[0].landingY;
-  const cycle = motionY / Math.max(1, viewportHeight * .64);
-  const wave = viewportHeight * (.50 + .25 * Math.cos(cycle));
-  const entry = easeInOut(clamp(motionY / (viewportHeight * .32), 0, 1));
-  // A card stays in view while this portion of the scroll opens the capsule above its preview.
-  const approach = 96;
-  let routeY = mix(landing, wave, entry) + motionY - scrollY;
-  const pageArrival = easeInOut(clamp(motionY / approach, 0, 1));
-  for (const held of reduced ? [] : regions) {
-    const distance = motionY - held.holdStart;
-    const edge = Math.min(distance, held.holdLength - distance);
-    if (!held.holdLength || edge <= -approach) continue;
-    const influence = pageArrival * easeInOut(clamp((edge + approach) / approach, 0, 1));
-    const open = cardReveal(distance, held.holdLength);
-    const port = held.port.getBoundingClientRect();
-    const target = mix(port.top + halfHeight + 8, (port.top + port.bottom) / 2, open);
-    routeY = mix(routeY, target, influence);
-  }
-  const cy = clamp(routeY, safeTop + halfHeight + 9, viewportHeight - halfHeight - 12);
+  // Use the live scroll position for clearance so the capsule can immediately retreat sideways.
   const worldY = scrollY + cy;
   let stage = 0;
   while (stage + 1 < regions.length && worldY >= regions[stage + 1].sectionTop) stage++;
   const region = regions[stage];
-  const port = region.port.getBoundingClientRect();
 
   // The capsule can widen only above the preview. Between stages it fits in the side lane.
-  const freeDepth = Math.min(cy - port.top, port.bottom - cy) - halfHeight - 8;
-  const dockingDepth = clamp((port.bottom - port.top) / 2 - halfHeight - 8, 1, 46);
-  let revealLimit = 1;
-  if (region.holdLength && !reduced) {
-    const distance = motionY - region.holdStart;
-    const exit = easeInOut(clamp((region.holdLength + 64 - distance) / 64, 0, 1));
-    const reveal = cardReveal(distance, region.holdLength) * exit;
-    revealLimit = stage === 0 ? mix(1, reveal, pageArrival) : reveal;
-  }
-  const docking = Math.min(revealLimit, easeInOut(clamp(freeDepth / dockingDepth, 0, 1)));
-  const fullWidth = clamp(port.right - port.left - 24, 46, 252);
-  const anchor = mix(port.left, port.right, stations[stage].x);
-  const destinationX = clamp(anchor, port.left + fullWidth / 2 + 12, port.right - fullWidth / 2 - 12);
+  const freeDepth = Math.min(worldY - region.top, region.bottom - worldY) - halfHeight - 8;
+  const dockingDepth = clamp((region.bottom - region.top) / 2 - halfHeight - 8, 1, 46);
+  const docking = easeHorizontalFlight(clamp(freeDepth / dockingDepth, 0, 1));
+  const fullWidth = clamp(region.right - region.left - 24, 46, 252);
+  const anchor = mix(region.left, region.right, stations[stage].x);
+  const destinationX = clamp(anchor, region.left + fullWidth / 2 + 12, region.right - fullWidth / 2 - 12);
   const width = mix(46, fullWidth, docking);
   const cx = mix(railX, destinationX, docking);
   const iconTravel = easeInOut(clamp((width - 52) / 137, 0, 1));
   const capsuleDetails = easeInOut(clamp((width - 186) / 49, 0, 1));
-  phoneCapsuleDocked = docking > .3;
   island.style.setProperty('--phone-capsule-width', width + 'px');
   island.style.setProperty('--phone-orbit-left', mix((width - 31) / 2, 8, iconTravel) + 'px');
   island.style.setProperty('--phone-capsule-detail', String(capsuleDetails));
@@ -499,13 +475,13 @@ function renderPhoneRoute(scrollY) {
   visiblePeek = region.preview;
   visiblePeek.style.setProperty('--peek-open', String(docking));
   if (docking > 0) {
-    visiblePeek.style.setProperty('--peek-lead-x', (cx - port.left - 11) + 'px');
-    visiblePeek.style.setProperty('--peek-lead-height', Math.max(0, port.bottom - cy - halfHeight + 5) + 'px');
+    visiblePeek.style.setProperty('--peek-lead-x', (cx - region.left - 11) + 'px');
+    visiblePeek.style.setProperty('--peek-lead-height', Math.max(0, region.bottom - worldY - halfHeight + 5) + 'px');
   }
 
   for (const item of regions) {
     const screenTop = item.copyTop - motionY;
-    const arrival = reduced ? 1 : clamp((viewportHeight * .96 - screenTop) / (viewportHeight * .71), 0, 1);
+    const arrival = reducedMotion.matches ? 1 : clamp((viewportHeight * .96 - screenTop) / (viewportHeight * .71), 0, 1);
     if (item.arrival === arrival) continue;
     item.arrival = arrival;
     const progress = easeInOut(arrival);
