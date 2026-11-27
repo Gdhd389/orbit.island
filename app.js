@@ -32,12 +32,18 @@ const phoneStories = stations.map(({ section }) => ({
 }));
 const capsuleModes = ['idle', 'media', 'downloads', 'idle', 'idle', 'idle'];
 const orbitPhases = [3.52, 1.38, .08, 4.84];
+const phoneDockOpenTime = 1560;
+const phoneDockHoldTime = 240;
+const phoneDockCloseTime = 240;
 const NS = 'http://www.w3.org/2000/svg';
 
 let viewportWidth = 1;
 let viewportHeight = 1;
 let headerHeight = 0;
 let phoneRoute;
+let phoneDock;
+let phoneDockedStage = -1;
+let phoneRailExit;
 let phoneAnimatedScroll;
 let phoneFrameTime = 0;
 let visiblePeek;
@@ -61,6 +67,12 @@ let hoveredTile = null;
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
 const mix = (a, b, t) => a + (b - a) * t;
+
+function resetPhoneDock() {
+  phoneDock = undefined;
+  phoneDockedStage = -1;
+  phoneRailExit = undefined;
+}
 
 function makeIcon(name) {
   const icon = document.createElementNS(NS, 'svg');
@@ -363,12 +375,14 @@ function measureFlight() {
   maxScroll = Math.max(1, document.documentElement.scrollHeight - viewportHeight);
   const phone = phoneLayout.matches;
   if (phone) {
+    if (phoneRoute && phoneRoute.viewportWidth !== viewportWidth) resetPhoneDock();
     measurePhoneRoute(window.scrollY);
     island.style.setProperty('--panel-room', Math.max(160, viewportHeight - phoneRoute.safeTop - 24) + 'px');
     nextFrame();
     return;
   }
   phoneRoute = undefined;
+  resetPhoneDock();
   phoneAnimatedScroll = undefined;
   const maxCapsuleWidth = parseFloat(getComputedStyle(island).getPropertyValue('--capsule-large')) || 354;
   capsuleClearance = Math.min(viewportWidth / 2, maxCapsuleWidth / 2 + 12);
@@ -447,19 +461,80 @@ function followPhoneScroll(scrollY, timestamp) {
   return false;
 }
 
-function renderPhoneRoute(scrollY) {
-  const { regions, railX, railY: cy, halfHeight } = phoneRoute;
-  const motionY = phoneAnimatedScroll ?? scrollY;
-  // Use the live scroll position for clearance so the capsule can immediately retreat sideways.
-  const worldY = scrollY + cy;
+function phoneStageAt(worldY) {
+  const { regions } = phoneRoute;
   let stage = 0;
   while (stage + 1 < regions.length && worldY >= regions[stage + 1].sectionTop) stage++;
-  const region = regions[stage];
+  return stage;
+}
 
-  // The capsule can widen only above the preview. Between stages it fits in the side lane.
-  const freeDepth = Math.min(worldY - region.top, region.bottom - worldY) - halfHeight - 8;
-  const dockingDepth = clamp((region.bottom - region.top) / 2 - halfHeight - 8, 1, 46);
-  const docking = easeHorizontalFlight(clamp(freeDepth / dockingDepth, 0, 1));
+function phoneDockClearance(region, worldY) {
+  return Math.min(worldY - region.top, region.bottom - worldY) - phoneRoute.halfHeight - 8;
+}
+
+function phoneDockPosition(scrollY) {
+  const { regions, railY, safeTop, halfHeight } = phoneRoute;
+  const top = safeTop + halfHeight + 9;
+  const bottom = viewportHeight - halfHeight - 12;
+  const now = phoneFrameTime;
+  if (reducedMotion.matches) {
+    resetPhoneDock();
+    const stage = phoneStageAt(scrollY + railY);
+    const docking = phoneDockClearance(regions[stage], scrollY + railY) >= 8 ? 1 : 0;
+    return { stage, cy: railY, docking, animating: false };
+  }
+
+  if (!phoneDock) {
+    const returnProgress = phoneRailExit ? easeInOut(clamp(Math.abs(scrollY - phoneRailExit.scrollY) / 144, 0, 1)) : 1;
+    const cy = clamp(phoneRailExit ? mix(phoneRailExit.y, railY, returnProgress) : railY, top, bottom);
+    if (returnProgress === 1) phoneRailExit = undefined;
+    const stage = phoneStageAt(scrollY + cy);
+    const clearance = phoneDockClearance(regions[stage], scrollY + cy);
+    if (clearance < 8 || stage !== phoneDockedStage) phoneDockedStage = -1;
+    if (clearance < 8 || stage === phoneDockedStage) return { stage, cy, docking: 0, animating: false };
+    phoneDockedStage = stage;
+    phoneRailExit = undefined;
+    phoneDock = { stage, y: cy, offset: scrollY + cy - regions[stage].top, startedAt: now };
+  }
+
+  const dock = phoneDock;
+  const region = regions[dock.stage];
+  if (dock.closingAt === undefined) {
+    const elapsed = now - dock.startedAt;
+    const opening = easeHorizontalFlight(clamp(elapsed / phoneDockOpenTime, 0, 1));
+    const y = region.top + dock.offset - scrollY;
+    const clearance = phoneDockClearance(region, scrollY + y);
+    const inView = y >= top && y <= bottom && clearance > 0;
+    const leaving = Math.abs(y - railY) > viewportHeight * .24;
+    const docking = Math.min(opening, clamp(clearance / 8, 0, 1));
+    if (docking === 1) dock.openedAt ??= now;
+    const holding = dock.openedAt !== undefined && now < dock.openedAt + phoneDockHoldTime;
+    if (inView && (opening < 1 || !leaving || holding)) {
+      dock.y = y;
+      return { stage: dock.stage, cy: y, docking, animating: opening < 1 || (leaving && holding) };
+    }
+    // Finish the departure at the same screen height before following the rail again.
+    dock.closingAt = now;
+    dock.closingFrom = docking;
+  }
+  const cy = clamp(dock.y, top, bottom);
+  const closing = 1 - easeHorizontalFlight(clamp((now - dock.closingAt) / phoneDockCloseTime, 0, 1));
+  const clearance = clamp(phoneDockClearance(region, scrollY + cy) / 8, 0, 1);
+  const docking = Math.min(dock.closingFrom * closing, clearance);
+  if (docking === 0) {
+    phoneDock = undefined;
+    phoneRailExit = { y: cy, scrollY };
+    return { stage: phoneStageAt(scrollY + cy), cy, docking, animating: false };
+  }
+  return { stage: dock.stage, cy, docking, animating: true };
+}
+
+function renderPhoneRoute(scrollY) {
+  const { regions, railX, halfHeight } = phoneRoute;
+  const motionY = phoneAnimatedScroll ?? scrollY;
+  const { stage, cy, docking, animating } = phoneDockPosition(scrollY);
+  const worldY = scrollY + cy;
+  const region = regions[stage];
   const fullWidth = clamp(region.right - region.left - 24, 46, 252);
   const anchor = mix(region.left, region.right, stations[stage].x);
   const destinationX = clamp(anchor, region.left + fullWidth / 2 + 12, region.right - fullWidth / 2 - 12);
@@ -493,7 +568,7 @@ function renderPhoneRoute(scrollY) {
     item.content.style.setProperty('--phone-detail-opacity', String(.22 + .78 * detail));
     item.content.style.setProperty('--phone-detail-drop', (10 * (1 - detail)) + 'px');
   }
-  return { cx, cy, stage };
+  return { cx, cy, stage, animating };
 }
 
 function interpolateFlight(scrollY) {
@@ -533,7 +608,7 @@ function renderPosition(scrollY) {
     panel.style.setProperty('--transform-x', (panelHalfWidth + cx - panelCX) + 'px');
     panel.style.setProperty('--transform-y', clamp(cy - top, 0, panelHeight) + 'px');
   }
-  return { cx, cy, roll: mix(-.36, -.53, Math.abs(cx / viewportWidth - .50) * 2) };
+  return { cx, cy, roll: mix(-.36, -.53, Math.abs(cx / viewportWidth - .50) * 2), animating: position.animating };
 }
 
 function desktopPosition(scrollY) {
@@ -546,142 +621,6 @@ function desktopPosition(scrollY) {
   const routeY = reduced ? stationY(stations[stage]) : mix(stationY(from), stationY(to), smooth) + curve;
   const cy = clamp(routeY * viewportHeight, headerHeight + 59, viewportHeight - 67);
   return { cx, cy, stage };
-}
-
-function installPhoneScrolling() {
-  const scrollMultiplier = .52;
-  const canHandleTouch = 'PointerEvent' in window && window.CSS?.supports?.('touch-action', 'pan-x pinch-zoom');
-  let listeners;
-  let gesture;
-  let momentumFrame = 0;
-  let remainder = 0;
-  let blockClickUntil = 0;
-
-  function isPageTarget(target) {
-    return !expanded && target instanceof Element &&
-      target.closest('.site-header, #presentation, .site-footer, .capsule') &&
-      !target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
-  }
-
-  function stopMomentum() {
-    if (momentumFrame) cancelAnimationFrame(momentumFrame);
-    momentumFrame = 0;
-    remainder = 0;
-  }
-
-  function movePage(distance) {
-    const amount = Math.trunc(distance + remainder);
-    remainder += distance - amount;
-    if (!amount) return true;
-    const position = window.scrollY;
-    const destination = clamp(position + amount, 0, maxScroll);
-    if (destination === position) return false;
-    window.scrollTo({ top: destination, behavior: 'instant' });
-    return destination === position + amount;
-  }
-
-  function glide(velocity) {
-    let previous = performance.now();
-    function step(timestamp) {
-      momentumFrame = 0;
-      if (expanded || document.hidden) return;
-      const elapsed = clamp(timestamp - previous, 1, 32);
-      previous = timestamp;
-      velocity *= Math.exp(-elapsed / 105);
-      if (Math.abs(velocity) >= .035 && movePage(velocity * elapsed)) {
-        momentumFrame = requestAnimationFrame(step);
-      }
-    }
-    momentumFrame = requestAnimationFrame(step);
-  }
-
-  function startGesture(event) {
-    stopMomentum();
-    blockClickUntil = 0;
-    gesture = null;
-    if (event.pointerType === 'mouse' || !event.isPrimary || !isPageTarget(event.target)) return;
-    gesture = {
-      id: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      lastY: event.clientY,
-      lastTime: event.timeStamp,
-      velocity: 0,
-      dragging: false
-    };
-  }
-
-  function dragPage(event) {
-    if (gesture?.id !== event.pointerId || expanded) return;
-    if (!gesture.dragging) {
-      const x = Math.abs(event.clientX - gesture.startX);
-      const y = Math.abs(event.clientY - gesture.startY);
-      if (Math.max(x, y) < 6) return;
-      if (x > y) {
-        gesture = null;
-        return;
-      }
-      gesture.dragging = true;
-    }
-    const distance = (gesture.lastY - event.clientY) * scrollMultiplier;
-    movePage(distance);
-    const velocity = distance / Math.max(8, event.timeStamp - gesture.lastTime);
-    gesture.velocity = clamp(mix(gesture.velocity, velocity, .72), -.82, .82);
-    gesture.lastY = event.clientY;
-    gesture.lastTime = event.timeStamp;
-  }
-
-  function endGesture(event) {
-    if (gesture?.id !== event.pointerId) return;
-    const finished = gesture;
-    gesture = null;
-    if (!finished.dragging || event.type === 'pointercancel') return;
-    blockClickUntil = performance.now() + 350;
-    if (event.timeStamp - finished.lastTime <= 80) glide(finished.velocity);
-  }
-
-  function preventDragClick(event) {
-    if (event.detail === 0 || performance.now() >= blockClickUntil) return;
-    blockClickUntil = 0;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-  }
-
-  function scrollWheel(event) {
-    if (!event.cancelable || event.ctrlKey || event.shiftKey || !isPageTarget(event.target) || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-    if (momentumFrame) stopMomentum();
-    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewportHeight : 1;
-    event.preventDefault();
-    movePage(event.deltaY * unit * scrollMultiplier);
-  }
-
-  function updateListeners() {
-    const enabled = phoneLayout.matches && !reducedMotion.matches;
-    document.documentElement.classList.toggle('slow-phone-scroll', enabled && Boolean(canHandleTouch));
-    if (!enabled) {
-      listeners?.abort();
-      listeners = null;
-      gesture = null;
-      blockClickUntil = 0;
-      stopMomentum();
-      return;
-    }
-    if (listeners) return;
-    listeners = new AbortController();
-    const options = { signal: listeners.signal, capture: true };
-    window.addEventListener('wheel', scrollWheel, { ...options, passive: false });
-    if (canHandleTouch) {
-      window.addEventListener('pointerdown', startGesture, options);
-      window.addEventListener('pointermove', dragPage, options);
-      window.addEventListener('pointerup', endGesture, options);
-      window.addEventListener('pointercancel', endGesture, options);
-      window.addEventListener('click', preventDragClick, options);
-    }
-  }
-
-  phoneLayout.addEventListener('change', updateListeners);
-  reducedMotion.addEventListener('change', updateListeners);
-  updateListeners();
 }
 
 function project(angle, cx, cy, radiusX, radiusY, roll) {
@@ -735,12 +674,12 @@ function renderFlight(timestamp) {
   const scrollY = window.scrollY;
   const phone = phoneLayout.matches;
   const phoneIsMoving = phone && followPhoneScroll(scrollY, timestamp);
-  const { cx, cy, roll } = renderPosition(scrollY);
+  const { cx, cy, roll, animating } = renderPosition(scrollY);
   progressBar.style.transform = 'scaleX(' + clamp(scrollY / maxScroll, 0, 1) + ')';
   flightLayer.dataset.positionReady = 'true';
   if (phone) {
     lastFrame = 0;
-    if (phoneIsMoving) nextFrame();
+    if (phoneIsMoving || animating) nextFrame();
     return;
   }
   const moveTiles = !motionPaused && !document.hidden && !expanded && !hoveredTile && !orbitTiles.includes(document.activeElement);
@@ -791,4 +730,3 @@ showTasks();
 showPeriod('day');
 measureFlight();
 pauseMotion(motionPaused);
-installPhoneScrolling();
