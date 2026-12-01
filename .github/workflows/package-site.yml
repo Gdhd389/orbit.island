@@ -1,0 +1,24 @@
+name: Package website source
+
+on:
+  push:
+    paths:
+      - ".github/workflows/package-site.yml"
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build source archive
+        shell: bash
+        run: |
+          rm -rf .git .github
+          zip -r site-source.zip . -x "site-source.zip"
+      - name: Upload source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-source
+          path: site-source.zip
+          retention-days: 1
